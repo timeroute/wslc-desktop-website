@@ -41,6 +41,7 @@ export const hero = {
   facts: [
     { zh: '需要 WSL 2.9.3+', en: 'Requires WSL 2.9.3+' },
     { zh: '首次启动安装 SDK 3.0.5+', en: 'Installs SDK 3.0.5+ on first launch' },
+    { zh: '内存占用约 60 MB', en: 'About 60 MB memory' },
   ],
 } as const;
 
@@ -53,41 +54,44 @@ export const nav = [
 
 export const screenshots = [
   {
-    src: 'screenshots/overview.png',
-    width: 2164,
-    height: 1442,
-    zh: '总览',
-    en: 'Overview',
+    light: 'screenshots/main-light.png',
+    dark: 'screenshots/main-dark.png',
+    width: 1624,
+    height: 1081,
+    zh: '主界面',
+    en: 'Main screen',
     caption: {
-      zh: '版本和资源占用。',
-      en: 'Versions and resource use.',
+      zh: '引擎状态、版本与资源摘要。',
+      en: 'Engine status, versions, and resources.',
     },
     alt: {
-      zh: 'WSLc Desktop 总览',
-      en: 'WSLc Desktop overview',
+      zh: 'WSLc Desktop 主界面',
+      en: 'WSLc Desktop main screen',
     },
   },
   {
-    src: 'screenshots/containers-logs.png',
-    width: 2164,
-    height: 1442,
-    zh: '容器日志',
-    en: 'Containers logs',
+    light: 'screenshots/container-light.png',
+    dark: 'screenshots/container-dark.png',
+    width: 1624,
+    height: 1081,
+    zh: '容器界面',
+    en: 'Containers',
     caption: {
-      zh: '容器日志。',
-      en: 'Container logs.',
+      zh: '容器列表与日志。',
+      en: 'Container list and logs.',
     },
     alt: {
-      zh: 'WSLc Desktop 容器日志',
-      en: 'WSLc Desktop container logs',
+      zh: 'WSLc Desktop 容器界面',
+      en: 'WSLc Desktop containers screen',
     },
   },
   {
-    src: 'screenshots/images-pull.png',
-    width: 2164,
-    height: 1442,
-    zh: '拉取镜像',
-    en: 'Pull image',
+    light: 'screenshots/pull-light.png',
+    dark: 'screenshots/pull-dark.png',
+    width: 1624,
+    height: 1081,
+    zh: '镜像界面',
+    en: 'Images',
     caption: {
       zh: '拉取镜像。',
       en: 'Pull an image.',

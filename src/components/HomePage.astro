@@ -79,14 +79,22 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
             screenshots.map((shot, index) => (
               <figure class:list={['shot', { 'shot-lead': index === 0 }]}>
                 <div class="shot-frame">
-                  <img
-                    src={`${base}${shot.src}`}
-                    width={shot.width}
-                    height={shot.height}
-                    alt={lang === 'en' ? shot.alt.en : shot.alt.zh}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    decoding="async"
-                  />
+                  <picture>
+                    <source
+                      srcset={`${base}${shot.dark}`}
+                      media="(prefers-color-scheme: dark)"
+                      width={shot.width}
+                      height={shot.height}
+                    />
+                    <img
+                      src={`${base}${shot.light}`}
+                      width={shot.width}
+                      height={shot.height}
+                      alt={lang === 'en' ? shot.alt.en : shot.alt.zh}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                  </picture>
                 </div>
                 <figcaption>
                   <p class="shot-name">

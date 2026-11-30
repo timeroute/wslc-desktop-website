@@ -5,7 +5,7 @@ const HEIGHT = 630;
 const PADDING = 36;
 const RADIUS = 16;
 
-const resized = await sharp('public/screenshots/overview.png')
+const resized = await sharp('public/screenshots/main-dark.png')
   .resize(WIDTH - PADDING * 2, HEIGHT - PADDING * 2, {
     fit: 'inside',
     withoutEnlargement: true,

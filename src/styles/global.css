@@ -841,6 +841,11 @@ h2 {
   font-size: 0.88rem;
 }
 
+.footer-community {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;

@@ -23,8 +23,8 @@ export const meta = {
     en: 'WSLc Desktop, WSL container manager for Windows',
   },
   description: {
-    zh: 'WSLc Desktop 是 Windows 上的 WSL 容器桌面管理器，用来管理容器、镜像和卷。',
-    en: 'WSLc Desktop is a Windows desktop manager for WSL containers, images, and volumes.',
+    zh: 'WSLc Desktop 是 Windows 上的 WSL 容器桌面管理器，用来管理容器、镜像、卷和网络。',
+    en: 'WSLc Desktop is a Windows desktop manager for WSL containers, images, volumes, and networks.',
   },
 } as const;
 
@@ -40,7 +40,7 @@ export const hero = {
   },
   facts: [
     { zh: '需要 WSL 2.9.3+', en: 'Requires WSL 2.9.3+' },
-    { zh: '首次启动会安装 SDK', en: 'Installs the SDK on first launch' },
+    { zh: '首次启动安装 SDK 3.0.5+', en: 'Installs SDK 3.0.5+ on first launch' },
   ],
 } as const;
 
@@ -107,7 +107,12 @@ export const features: {
   {
     zh: '容器',
     en: 'Containers',
-    line: { zh: '创建、启动、停止、看日志。', en: 'Create, start, stop, and read logs.' },
+    line: { zh: '按镜像创建，可填端口、挂载、命名卷和环境变量。', en: 'Create from images with ports, mounts, named volumes, and env vars.' },
+  },
+  {
+    zh: '网络',
+    en: 'Networks',
+    line: { zh: '会话网络、静态 IP、别名与 capabilities。', en: 'Session networks, static IPs, aliases, and capabilities.' },
   },
   {
     zh: '镜像',
@@ -122,6 +127,11 @@ export const features: {
   {
     zh: '总览',
     en: 'Overview',
-    line: { zh: '版本、资源、语言、主题。', en: 'Versions, resources, language, and theme.' },
+    line: { zh: '版本、资源、语言与跟随系统主题。', en: 'Versions, resources, language, and system theme.' },
+  },
+  {
+    zh: '设置',
+    en: 'Settings',
+    line: { zh: '主题、会话资源、主机回环与更新检查。', en: 'Theme, session resources, host loopback, and update check.' },
   },
 ];

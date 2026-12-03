@@ -2,7 +2,7 @@
 dist/
 
 # written from the latest release (or the last known release) at build time
-src/content/changelog.md
+src/content/changelog/
 
 # generated types
 .astro/

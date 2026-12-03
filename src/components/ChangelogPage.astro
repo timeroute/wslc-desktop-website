@@ -1,12 +1,14 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { langOf } from '../lib/locale';
 import SiteFooter from './SiteFooter.astro';
 import SiteHeader from './SiteHeader.astro';
 import Text from './Text.astro';
 
+const lang = langOf(Astro.url.pathname, import.meta.env.BASE_URL);
 const entries = await getCollection('changelog');
-const entry = entries.find((item) => item.id === 'changelog') ?? entries[0];
+const entry = entries.find((item) => item.id === (lang === 'en' ? 'en' : 'zh'));
 const data = entry?.data as { placeholder?: boolean } | undefined;
 const missing = !entry || data?.placeholder === true;
 const Content = entry && !missing ? (await render(entry)).Content : null;

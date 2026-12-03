@@ -7,8 +7,21 @@ const RELEASE_API = process.env.RELEASE_API_URL
   || `https://api.github.com/repos/${REPO}/releases/latest`;
 
 const releaseUrl = new URL('../src/data/release.json', import.meta.url);
-const changelogFallbackUrl = new URL('../src/data/changelog.fallback.md', import.meta.url);
-const changelogOutUrl = new URL('../src/content/changelog.md', import.meta.url);
+
+const LOCALES = [
+  {
+    key: 'en',
+    source: 'CHANGELOG.md',
+    fallbackUrl: new URL('../src/data/changelog.fallback.en.md', import.meta.url),
+    outUrl: new URL('../src/content/changelog/en.md', import.meta.url),
+  },
+  {
+    key: 'zh',
+    source: 'CHANGELOG.zh-CN.md',
+    fallbackUrl: new URL('../src/data/changelog.fallback.zh-CN.md', import.meta.url),
+    outUrl: new URL('../src/content/changelog/zh.md', import.meta.url),
+  },
+];
 
 const PLACEHOLDER = `---
 placeholder: true
@@ -21,6 +34,10 @@ function normalizeMarkdown(text) {
 
 function isPlaceholder(text) {
   return /^---\nplaceholder:\s*true\n---\s*$/.test(text.trim());
+}
+
+function hasNotes(text) {
+  return typeof text === 'string' && text.trim() !== '' && !isPlaceholder(text);
 }
 
 function releaseJson(release) {
@@ -59,13 +76,12 @@ async function readFallback() {
   const raw = await readFile(releaseUrl, 'utf8');
   const release = JSON.parse(raw);
   assertRelease(release, 'src/data/release.json');
-  const notes = await readOptional(changelogFallbackUrl);
-  const changelog = notes == null ? '' : normalizeMarkdown(notes);
-  return {
-    ...release,
-    changelog,
-    placeholder: !changelog.trim() || isPlaceholder(changelog),
-  };
+  const notes = {};
+  for (const locale of LOCALES) {
+    const text = await readOptional(locale.fallbackUrl);
+    notes[locale.key] = text == null ? '' : normalizeMarkdown(text);
+  }
+  return { ...release, notes };
 }
 
 function apiHeaders() {
@@ -107,15 +123,41 @@ function pickMsi(assets, version) {
   return msis.find((asset) => /x86_64|amd64|x64/i.test(asset.name)) ?? msis[0] ?? null;
 }
 
-async function fetchChangelog(version) {
-  const url = `https://raw.githubusercontent.com/${REPO}/${version}/CHANGELOG.md`;
-  const response = await request(url, {
-    Accept: 'text/markdown, text/plain;q=0.9',
-    'User-Agent': 'wslc-desktop-website',
-  });
-  if (!response.ok) return '';
-  const text = normalizeMarkdown(await response.text());
-  return text.trim() ? text : '';
+// Relative links in a changelog (e.g. the EN/ZH switch line) would 404 on the site.
+function absolutizeLinks(text, version) {
+  const base = `https://github.com/${REPO}/blob/${version}/`;
+  return text.replace(
+    /\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^)\s]+)\)/gi,
+    (_, path) => `](${base}${path})`,
+  );
+}
+
+async function fetchChangelog(version, source) {
+  const url = `https://raw.githubusercontent.com/${REPO}/${version}/${source}`;
+  try {
+    const response = await request(url, {
+      Accept: 'text/markdown, text/plain;q=0.9',
+      'User-Agent': 'wslc-desktop-website',
+    });
+    if (!response.ok) return '';
+    const text = normalizeMarkdown(await response.text());
+    return text.trim() ? absolutizeLinks(text, version) : '';
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`${source} unavailable (${message}).`);
+    return '';
+  }
+}
+
+async function fetchTagNotes(version) {
+  const notes = {};
+  for (const locale of LOCALES) {
+    notes[locale.key] = await fetchChangelog(version, locale.source);
+  }
+  // Tags from before the split only ship one bilingual CHANGELOG.md; both pages use it.
+  if (!notes.zh) notes.zh = notes.en;
+  if (!notes.en) notes.en = notes.zh;
+  return notes;
 }
 
 async function fetchLatest(fallback) {
@@ -145,29 +187,22 @@ async function fetchLatest(fallback) {
   };
   assertRelease(release, 'GitHub release');
 
-  let changelog = '';
-  let noteSource = '';
-  try {
-    changelog = await fetchChangelog(parsed.version);
-    if (changelog) noteSource = 'CHANGELOG.md';
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`CHANGELOG.md unavailable (${message}).`);
-  }
+  let notes = await fetchTagNotes(parsed.version);
+  let noteSource = notes.en ? 'CHANGELOG.md' : '';
 
   const sameVersion = fallback?.version === release.version;
-  if (!changelog && sameVersion && fallback.changelog && !fallback.placeholder) {
-    changelog = fallback.changelog;
-    noteSource = 'last known changelog';
+  if (!noteSource && sameVersion && fallback.notes) {
+    notes = { ...fallback.notes };
+    if (hasNotes(notes.en) || hasNotes(notes.zh)) noteSource = 'last known changelog';
   }
 
   const body = typeof data.body === 'string' ? data.body.trim() : '';
-  if (!changelog && body) {
-    changelog = normalizeMarkdown(body);
+  if (!noteSource && body) {
+    notes = { en: normalizeMarkdown(body), zh: normalizeMarkdown(body) };
     noteSource = 'release notes';
   }
 
-  return { ...release, changelog, placeholder: !changelog, noteSource };
+  return { ...release, notes, noteSource };
 }
 
 async function writeIfChanged(url, next) {
@@ -178,12 +213,13 @@ async function writeIfChanged(url, next) {
   return true;
 }
 
-async function writePageChangelog(release) {
-  const body = release.changelog && !release.placeholder
-    ? normalizeMarkdown(release.changelog)
-    : PLACEHOLDER;
-  await mkdir(dirname(fileURLToPath(changelogOutUrl)), { recursive: true });
-  await writeFile(changelogOutUrl, body);
+async function writePageChangelogs(release) {
+  for (const locale of LOCALES) {
+    const text = release.notes[locale.key];
+    const body = hasNotes(text) ? normalizeMarkdown(text) : PLACEHOLDER;
+    await mkdir(dirname(fileURLToPath(locale.outUrl)), { recursive: true });
+    await writeFile(locale.outUrl, body);
+  }
 }
 
 let fallback = null;
@@ -198,10 +234,14 @@ let release = null;
 try {
   release = await fetchLatest(fallback);
   await writeIfChanged(releaseUrl, releaseJson(release));
-  if (release.noteSource === 'CHANGELOG.md' || release.noteSource === 'release notes') {
-    await writeIfChanged(changelogFallbackUrl, normalizeMarkdown(release.changelog));
-  } else if (release.placeholder) {
-    await writeIfChanged(changelogFallbackUrl, PLACEHOLDER);
+  if (release.noteSource !== 'last known changelog') {
+    for (const locale of LOCALES) {
+      const text = release.notes[locale.key];
+      await writeIfChanged(
+        locale.fallbackUrl,
+        hasNotes(text) ? normalizeMarkdown(text) : PLACEHOLDER,
+      );
+    }
   }
   const notes = release.noteSource || 'no notes';
   console.log(`Fetched ${release.version} (${release.msiName}), notes from ${notes}.`);
@@ -211,8 +251,8 @@ try {
     console.error(`Release API unavailable (${message}), and no last known release.`);
     process.exit(1);
   }
-  release = fallback;
+  release = { ...fallback, noteSource: 'last known changelog' };
   console.warn(`Release API unavailable (${message}). Using last known ${fallback.version}.`);
 }
 
-await writePageChangelog(release);
+await writePageChangelogs(release);

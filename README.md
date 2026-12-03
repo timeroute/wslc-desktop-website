@@ -24,9 +24,9 @@ npm run preview
 
 ## 更新日志
 
-`npm run dev` 和 `npm run build` 会请求 [wslc-desktop 的最新正式发布](https://github.com/timeroute/wslc-desktop/releases/latest)，读取版本号、MSI 地址和更新说明。更新说明优先用该 tag 上的 `CHANGELOG.md`；仓库里还没有这个文件时，改用 Release 正文。结果写到 `src/content/changelog.md`（不提交），页面在 `/changelog/`，和正在提供的 MSI 是同一版。
+`npm run dev` 和 `npm run build` 会请求 [wslc-desktop 的最新正式发布](https://github.com/timeroute/wslc-desktop/releases/latest)，读取版本号、MSI 地址和更新说明。更新说明按语言取该 tag 上的文件：英文页用 `CHANGELOG.md`，中文页用 `CHANGELOG.zh-CN.md`；旧 tag 只有一个中英混排的 `CHANGELOG.md` 时两页都用它。两者都没有时，改用 Release 正文。结果写到 `src/content/changelog/en.md` 和 `src/content/changelog/zh.md`（不提交），页面在 `/changelog/`（英文在 `/en/changelog/`），和正在提供的 MSI 是同一版。
 
-发布 API 不可用、超时，或这次发布里没有 MSI 时，改用仓库里上次已知的发布：`src/data/release.json`（版本号和下载地址）和 `src/data/changelog.fallback.md`（更新说明）。构建继续，页面仍能打开。部署工作流在 `astro build` 之前会再拉一次。
+发布 API 不可用、超时，或这次发布里没有 MSI 时，改用仓库里上次已知的发布：`src/data/release.json`（版本号和下载地址）和 `src/data/changelog.fallback.en.md` 和 `src/data/changelog.fallback.zh-CN.md`（中英更新说明）。构建继续，页面仍能打开。部署工作流在 `astro build` 之前会再拉一次。
 
 首页和英文页上的版本号、安装包文件名、下载链接，以及结构化数据里的 `softwareVersion` / `downloadUrl`，都读这次解析出的发布，不在页面里手写版本。
 
@@ -74,4 +74,4 @@ GitHub Pages setup:
 
 Astro is configured with `site: 'https://timeroute.github.io'` and `base: '/wslc-desktop-website/'`.
 
-Dev and build request the latest stable GitHub release of `timeroute/wslc-desktop` and read its version, MSI URL, and notes. Notes come from `CHANGELOG.md` on that tag, or from the release body when that file is missing. The changelog page (`/changelog/`) renders the result, so it matches the MSI. If the release API is unavailable, times out, or has no MSI, the build uses the last known release in `src/data/release.json` and `src/data/changelog.fallback.md` and still succeeds. Version text, download links, and the `softwareVersion` / `downloadUrl` structured data on the Chinese and English pages all read this resolved release. The Pages workflow fetches again before `astro build`.
+Dev and build request the latest stable GitHub release of `timeroute/wslc-desktop` and read its version, MSI URL, and notes. Notes come from `CHANGELOG.md` (English) and `CHANGELOG.zh-CN.md` (Chinese) on that tag, or from the release body when neither file exists. A tag with only a bilingual `CHANGELOG.md` uses it for both pages. The changelog page (`/changelog/`) renders the result, so it matches the MSI. If the release API is unavailable, times out, or has no MSI, the build uses the last known release in `src/data/release.json` and `src/data/changelog.fallback.en.md` and `src/data/changelog.fallback.zh-CN.md` and still succeeds. Version text, download links, and the `softwareVersion` / `downloadUrl` structured data on the Chinese and English pages all read this resolved release. The Pages workflow fetches again before `astro build`.

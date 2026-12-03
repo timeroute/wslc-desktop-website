@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'timeroute/wslc-desktop';
+const DEFAULT_BRANCH = 'main';
 const RELEASE_API = process.env.RELEASE_API_URL
   || `https://api.github.com/repos/${REPO}/releases/latest`;
 
@@ -124,16 +125,16 @@ function pickMsi(assets, version) {
 }
 
 // Relative links in a changelog (e.g. the EN/ZH switch line) would 404 on the site.
-function absolutizeLinks(text, version) {
-  const base = `https://github.com/${REPO}/blob/${version}/`;
+function absolutizeLinks(text, ref) {
+  const base = `https://github.com/${REPO}/blob/${ref}/`;
   return text.replace(
     /\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^)\s]+)\)/gi,
     (_, path) => `](${base}${path})`,
   );
 }
 
-async function fetchChangelog(version, source) {
-  const url = `https://raw.githubusercontent.com/${REPO}/${version}/${source}`;
+async function fetchChangelog(ref, source) {
+  const url = `https://raw.githubusercontent.com/${REPO}/${ref}/${source}`;
   try {
     const response = await request(url, {
       Accept: 'text/markdown, text/plain;q=0.9',
@@ -141,7 +142,7 @@ async function fetchChangelog(version, source) {
     });
     if (!response.ok) return '';
     const text = normalizeMarkdown(await response.text());
-    return text.trim() ? absolutizeLinks(text, version) : '';
+    return text.trim() ? absolutizeLinks(text, ref) : '';
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`${source} unavailable (${message}).`);
@@ -149,13 +150,31 @@ async function fetchChangelog(version, source) {
   }
 }
 
-async function fetchTagNotes(version) {
+function stripUnreleased(text) {
+  return text.replace(/^## \[Unreleased\][\s\S]*?(?=^## \[|(?![\s\S]))/m, '');
+}
+
+async function fetchSplitFromDefaultBranch(versionNumber) {
+  const notes = {};
+  for (const locale of LOCALES) {
+    const text = await fetchChangelog(DEFAULT_BRANCH, locale.source);
+    notes[locale.key] = text.includes(`## [${versionNumber}]`) ? stripUnreleased(text) : '';
+  }
+  return notes;
+}
+
+async function fetchTagNotes(version, versionNumber) {
   const notes = {};
   for (const locale of LOCALES) {
     notes[locale.key] = await fetchChangelog(version, locale.source);
   }
-  // Tags from before the split only ship one bilingual CHANGELOG.md; both pages use it.
-  if (!notes.zh) notes.zh = notes.en;
+  if (notes.en && !notes.zh) {
+    // Tags cut before the split ship one bilingual CHANGELOG.md. Use the split
+    // files from the default branch when they contain this release.
+    const split = await fetchSplitFromDefaultBranch(versionNumber);
+    if (split.en && split.zh) return split;
+    notes.zh = notes.en;
+  }
   if (!notes.en) notes.en = notes.zh;
   return notes;
 }
@@ -187,7 +206,7 @@ async function fetchLatest(fallback) {
   };
   assertRelease(release, 'GitHub release');
 
-  let notes = await fetchTagNotes(parsed.version);
+  let notes = await fetchTagNotes(parsed.version, parsed.versionNumber);
   let noteSource = notes.en ? 'CHANGELOG.md' : '';
 
   const sameVersion = fallback?.version === release.version;

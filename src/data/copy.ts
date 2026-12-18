@@ -4,12 +4,12 @@ export const product = {
   name: 'WSLc Desktop',
   version: release.version,
   versionNumber: release.versionNumber,
-  msiName: release.msiName,
+  installerName: release.installerName,
   license: 'Apache-2.0',
 } as const;
 
 export const links = {
-  msi: release.msiUrl,
+  installer: release.installerUrl,
   latest: 'https://github.com/timeroute/wslc-desktop/releases/latest',
   releases: 'https://github.com/timeroute/wslc-desktop/releases',
   repo: 'https://github.com/timeroute/wslc-desktop',
@@ -77,8 +77,8 @@ export const screenshots = [
     zh: '容器界面',
     en: 'Containers',
     caption: {
-      zh: '容器列表与日志。',
-      en: 'Container list and logs.',
+      zh: '容器列表、交互终端与流式日志。',
+      en: 'Container list, interactive shell, and streaming logs.',
     },
     alt: {
       zh: 'WSLc Desktop 容器界面',
@@ -111,7 +111,10 @@ export const features: {
   {
     zh: '容器',
     en: 'Containers',
-    line: { zh: '按镜像创建，可填端口、挂载、命名卷和环境变量。', en: 'Create from images with ports, mounts, named volumes, and env vars.' },
+    line: {
+      zh: '按镜像创建；行内交互终端（Shell）与 logs --follow 流式日志。',
+      en: 'Create from images; per-row interactive Shell and streaming logs --follow.',
+    },
   },
   {
     zh: '网络',
@@ -136,6 +139,9 @@ export const features: {
   {
     zh: '设置',
     en: 'Settings',
-    line: { zh: '主题、会话资源、主机回环与更新检查。', en: 'Theme, session resources, host loopback, and update check.' },
+    line: {
+      zh: '主题、会话资源、主机回环；可「重启会话以应用」使 CPU/内存立即生效。',
+      en: 'Theme, session resources, host loopback; restart session to apply CPU/memory now.',
+    },
   },
 ];

@@ -25,3 +25,4 @@ pnpm-debug.log*
 
 # installer binaries stay on GitHub Releases
 *.msi
+*-setup.exe

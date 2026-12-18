@@ -45,23 +45,41 @@ function releaseJson(release) {
   return `${JSON.stringify({
     version: release.version,
     versionNumber: release.versionNumber,
-    msiName: release.msiName,
-    msiUrl: release.msiUrl,
+    installerName: release.installerName,
+    installerUrl: release.installerUrl,
   }, null, 2)}\n`;
 }
 
 function assertRelease(release, label) {
-  for (const field of ['version', 'versionNumber', 'msiName', 'msiUrl']) {
+  for (const field of ['version', 'versionNumber', 'installerName', 'installerUrl']) {
     if (typeof release[field] !== 'string' || !release[field].trim()) {
       throw new Error(`${label} is missing ${field}`);
     }
   }
-  if (!release.msiName.toLowerCase().endsWith('.msi')) {
-    throw new Error(`${label} msiName is not an MSI`);
+  const name = release.installerName.toLowerCase();
+  if (!(name.endsWith('-setup.exe') || name.endsWith('.msi'))) {
+    throw new Error(`${label} installerName is not a setup.exe or MSI`);
   }
-  if (!release.msiUrl.startsWith('https://')) {
-    throw new Error(`${label} msiUrl is not https`);
+  if (!release.installerUrl.startsWith('https://')) {
+    throw new Error(`${label} installerUrl is not https`);
   }
+}
+
+function parseVersionParts(versionNumber) {
+  const match = String(versionNumber ?? '').trim().match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function isNewerVersion(a, b) {
+  const left = parseVersionParts(a);
+  const right = parseVersionParts(b);
+  if (!left || !right) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i] > right[i]) return true;
+    if (left[i] < right[i]) return false;
+  }
+  return false;
 }
 
 async function readOptional(url) {
@@ -114,14 +132,20 @@ function parseVersion(tag) {
   return { version, versionNumber };
 }
 
-function pickMsi(assets, version) {
+function pickInstaller(assets, version) {
   const prefix = `https://github.com/${REPO}/releases/download/${version}/`;
-  const msis = (Array.isArray(assets) ? assets : []).filter((asset) => {
-    const name = String(asset?.name ?? '');
+  const installers = (Array.isArray(assets) ? assets : []).filter((asset) => {
+    const name = String(asset?.name ?? '').toLowerCase();
     const url = String(asset?.browser_download_url ?? '');
-    return name.toLowerCase().endsWith('.msi') && url.startsWith(prefix);
+    const isSetup = name.endsWith('-setup.exe');
+    const isMsi = name.endsWith('.msi');
+    return (isSetup || isMsi) && url.startsWith(prefix);
   });
-  return msis.find((asset) => /x86_64|amd64|x64/i.test(asset.name)) ?? msis[0] ?? null;
+  const preferArch = (list) =>
+    list.find((asset) => /x86_64|amd64|x64/i.test(asset.name)) ?? list[0] ?? null;
+  const setups = installers.filter((asset) => String(asset.name).toLowerCase().endsWith('-setup.exe'));
+  const msis = installers.filter((asset) => String(asset.name).toLowerCase().endsWith('.msi'));
+  return preferArch(setups) ?? preferArch(msis);
 }
 
 // Relative links in a changelog (e.g. the EN/ZH switch line) would 404 on the site.
@@ -195,14 +219,14 @@ async function fetchLatest(fallback) {
   }
   const parsed = parseVersion(data.tag_name);
   if (!parsed) throw new Error(`unrecognized tag ${data.tag_name}`);
-  const msi = pickMsi(data.assets, parsed.version);
-  if (!msi) throw new Error('release has no MSI asset');
+  const installer = pickInstaller(data.assets, parsed.version);
+  if (!installer) throw new Error('release has no setup.exe or MSI asset');
 
   const release = {
     version: parsed.version,
     versionNumber: parsed.versionNumber,
-    msiName: msi.name,
-    msiUrl: msi.browser_download_url,
+    installerName: installer.name,
+    installerUrl: installer.browser_download_url,
   };
   assertRelease(release, 'GitHub release');
 
@@ -252,18 +276,33 @@ try {
 let release = null;
 try {
   release = await fetchLatest(fallback);
-  await writeIfChanged(releaseUrl, releaseJson(release));
-  if (release.noteSource !== 'last known changelog') {
-    for (const locale of LOCALES) {
-      const text = release.notes[locale.key];
-      await writeIfChanged(
-        locale.fallbackUrl,
-        hasNotes(text) ? normalizeMarkdown(text) : PLACEHOLDER,
-      );
+  // Keep a newer checked-in fallback while GitHub latest still lags (tag/CI in flight).
+  if (
+    fallback
+    && isNewerVersion(fallback.versionNumber, release.versionNumber)
+  ) {
+    console.warn(
+      `GitHub latest is ${release.version}; keeping newer last known ${fallback.version}.`,
+    );
+    release = {
+      ...fallback,
+      notes: fallback.notes,
+      noteSource: 'last known changelog',
+    };
+  } else {
+    await writeIfChanged(releaseUrl, releaseJson(release));
+    if (release.noteSource !== 'last known changelog') {
+      for (const locale of LOCALES) {
+        const text = release.notes[locale.key];
+        await writeIfChanged(
+          locale.fallbackUrl,
+          hasNotes(text) ? normalizeMarkdown(text) : PLACEHOLDER,
+        );
+      }
     }
   }
   const notes = release.noteSource || 'no notes';
-  console.log(`Fetched ${release.version} (${release.msiName}), notes from ${notes}.`);
+  console.log(`Fetched ${release.version} (${release.installerName}), notes from ${notes}.`);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   if (!fallback) {

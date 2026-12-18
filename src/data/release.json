@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.5",
-  "versionNumber": "0.1.5",
-  "msiName": "WSLc.Desktop-0.1.5-x86_64.msi",
-  "msiUrl": "https://github.com/timeroute/wslc-desktop/releases/download/v0.1.5/WSLc.Desktop-0.1.5-x86_64.msi"
+  "version": "v0.1.6",
+  "versionNumber": "0.1.6",
+  "installerName": "WSLc.Desktop-0.1.6-windows-x86_64-setup.exe",
+  "installerUrl": "https://github.com/timeroute/wslc-desktop/releases/download/v0.1.6/WSLc.Desktop-0.1.6-windows-x86_64-setup.exe"
 }
